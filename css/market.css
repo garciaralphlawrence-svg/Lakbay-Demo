@@ -1,5 +1,5 @@
 /* Lakbay marketplace */
-html, body { overflow-x: hidden; }
+html, body { overflow-x: clip; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; z-index: 300; }
 .skip:focus { left: 8px; }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
@@ -430,3 +430,5 @@ details.faq p { margin: 8px 0 0; color: var(--ink-2); }
 .row.wrap { max-width: none; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
 .card.row.wrap { padding: 18px; }
 @media (min-width: 761px) { .gallery.two { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; } .gallery.two button:first-child { grid-row: auto; } }
+/* booking panel follows the page on wide screens (sticky on the grid cell, not the inner card) */
+@media (min-width: 981px) { #bpanel { position: sticky; top: 84px; align-self: start; } #bpanel .bpanel { position: static; } }

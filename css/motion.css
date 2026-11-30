@@ -1,0 +1,109 @@
+/* Lakbay — motion layer (marketplace + Desk). Everything here is switched off by
+   prefers-reduced-motion in base.css. */
+
+:root { --ease-out: cubic-bezier(.2, .75, .2, 1); --ease-spring: cubic-bezier(.34, 1.56, .64, 1); }
+
+/* staggered entrance */
+.m-in { opacity: 0; transform: translateY(16px) scale(.985); }
+.m-in.m-show { opacity: 1; transform: none; transition: opacity .6s var(--ease-out) var(--d, 0ms), transform .7s var(--ease-out) var(--d, 0ms); }
+tr.m-in { transform: translateY(8px); }
+
+/* page change */
+.page-enter { animation: pageIn .45s var(--ease-out); }
+@keyframes pageIn { from { opacity: 0; } }
+
+/* hero headline word reveal */
+.w-split .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.w-split .w > span { display: inline-block; transform: translateY(105%); animation: wordUp .9s var(--ease-out) forwards; animation-delay: var(--d); }
+@keyframes wordUp { to { transform: none; } }
+.hero .eyebrow, .hero p.lead, .hero .bigsearch, .hero .quick, .hero .hstats { animation: riseIn .9s var(--ease-out) both; }
+.hero .eyebrow { animation-delay: .05s; }
+.hero p.lead { animation-delay: .55s; }
+.hero .bigsearch { animation-delay: .7s; }
+.hero .quick { animation-delay: .85s; }
+.hero .hstats { animation-delay: 1s; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(18px); } }
+.hero .slide-cap .dots button.on { position: relative; overflow: hidden; }
+.hero .slide-cap .dots button.on::after { content: ""; position: absolute; inset: 0; background: var(--sun); transform-origin: left; animation: slideTimer 6s linear forwards; }
+@keyframes slideTimer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* images fade in over a soft shimmer */
+.pcard .ph, .gallery button, .bitem, .citem { background-image: linear-gradient(100deg, #efece5 30%, #f7f5f0 50%, #efece5 70%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
+.img-fade { opacity: 0; transition: opacity .6s ease, transform .5s; }
+.img-fade.loaded { opacity: 1; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.pcard .ph:has(img.loaded), .gallery button:has(img.loaded), .bitem:has(img.loaded), .citem:has(img.loaded) { animation: none; background-image: none; }
+
+/* card tilt-lift */
+.pcard { transition: box-shadow .35s var(--ease-out), transform .35s var(--ease-out); }
+.pcard:hover { transform: translateY(-5px); box-shadow: 0 18px 40px rgba(16, 35, 42, .14); }
+.pcard:active { transform: translateY(-1px) scale(.985); }
+.dgrid .dcard .lab { transition: transform .45s var(--ease-out); }
+.dgrid .dcard:hover .lab { transform: translateY(-4px); }
+
+/* tap ripple */
+.btn, .chip, .fchip, .cat-chip, .opt, .ftog { position: relative; overflow: hidden; }
+.ripple { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .18; transform: scale(0); animation: ripple .6s ease-out forwards; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+
+/* cart bump + flying dot */
+.bump svg { animation: bump .6s var(--ease-spring); }
+.bump .count { animation: bump .6s var(--ease-spring); }
+@keyframes bump { 30% { transform: scale(1.35) rotate(-8deg); } 60% { transform: scale(.92); } }
+.fly-dot { position: fixed; z-index: 400; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px rgba(11, 122, 117, .25); pointer-events: none; }
+
+/* hearts */
+.burst { position: fixed; z-index: 400; pointer-events: none; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--coral); animation: burst .7s var(--ease-out) forwards; }
+@keyframes burst { to { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0; } }
+.heart.on svg, [data-wish][aria-pressed="true"] svg { animation: heartPop .45s var(--ease-spring); }
+@keyframes heartPop { 40% { transform: scale(1.4); } }
+
+/* confetti */
+.confetti { position: fixed; top: -12px; z-index: 400; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; animation: fall var(--t, 2.6s) cubic-bezier(.25, .6, .35, 1) forwards; }
+@keyframes fall { to { transform: translate(var(--x), 105vh) rotate(var(--r)); opacity: .9; } }
+.success .tick { animation: tickIn .7s var(--ease-spring) both; box-shadow: 0 0 0 0 rgba(31, 138, 76, .35); }
+.success .tick svg path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: drawTick .5s .35s ease forwards; }
+@keyframes tickIn { 0% { transform: scale(.3); opacity: 0; } 70% { box-shadow: 0 0 0 18px rgba(31, 138, 76, 0); } 100% { transform: none; opacity: 1; } }
+@keyframes drawTick { to { stroke-dashoffset: 0; } }
+
+/* small details */
+.top { transition: box-shadow .3s; }
+.top.scrolled { box-shadow: 0 6px 24px rgba(16, 35, 42, .08); }
+.tabbar a.on svg { animation: tabPop .45s var(--ease-spring); }
+@keyframes tabPop { 40% { transform: translateY(-4px) scale(1.15); } }
+.tabbar a { transition: color .2s; }
+.chat-fab::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--brand); animation: ring 2.4s ease-out 2s 3; opacity: 0; }
+@keyframes ring { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.7); opacity: 0; } }
+.chat { transform-origin: bottom right; animation: chatIn .35s var(--ease-spring); }
+@keyframes chatIn { from { opacity: 0; transform: translateY(16px) scale(.92); } }
+.mbook { animation: sheetUp .5s var(--ease-out); }
+@keyframes sheetUp { from { transform: translateY(100%); } }
+.cal-g button.on { animation: dayPop .35s var(--ease-spring); }
+@keyframes dayPop { 50% { transform: scale(1.15); } }
+.opt { transition: border-color .2s, background .2s, transform .2s; }
+.opt:active { transform: scale(.98); }
+.modal { animation: modalIn .35s var(--ease-spring); }
+@keyframes modalIn { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+.toast { transition: opacity .3s, transform .4s var(--ease-spring); }
+.cat-chip svg { transition: transform .35s var(--ease-spring); }
+.cat-chip:hover svg { transform: scale(1.2) rotate(-6deg); }
+
+/* Desk */
+.briefing::after { animation: glow 9s ease-in-out infinite alternate; }
+@keyframes glow { from { transform: translate(0, 0) scale(1); } to { transform: translate(-60px, 40px) scale(1.25); } }
+.briefing h2, .briefing .eyebrow { animation: riseIn .7s var(--ease-out) both; }
+.briefing li { animation: riseIn .6s var(--ease-out) both; }
+.briefing li:nth-child(1) { animation-delay: .15s; } .briefing li:nth-child(2) { animation-delay: .25s; } .briefing li:nth-child(3) { animation-delay: .35s; } .briefing li:nth-child(4) { animation-delay: .45s; } .briefing li:nth-child(5) { animation-delay: .55s; }
+.side a.nav { transition: background .2s, color .2s, padding-left .25s var(--ease-out); }
+.side a.nav:hover { padding-left: 16px; }
+.side a.nav.on::before { animation: barIn .4s var(--ease-spring); }
+@keyframes barIn { from { transform: scaleY(0); } }
+.kpi { transition: transform .3s var(--ease-out), box-shadow .3s; }
+.kpi:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.board .dcard { transition: transform .25s var(--ease-out), box-shadow .25s; }
+.board .dcard:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(16, 35, 42, .12); }
+.board .dcard:active { transform: rotate(1.5deg) scale(1.02); }
+.ring svg { animation: bellRing .9s ease; transform-origin: top center; }
+@keyframes bellRing { 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
+.tlist > a { transition: background .2s, padding-left .25s var(--ease-out); }
+.tlist > a:hover { padding-left: 20px; }
