@@ -68,7 +68,7 @@
     return { path, parts, q };
   }
   function go(h) { if (location.hash === h) render(); else location.hash = h; }
-  window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { menuOpen = false; renderHeader(); render(); window.scrollTo(0, 0); });
 
   // ---------- shared helpers ----------
   const user = () => L.me();
@@ -144,6 +144,7 @@
       '<div class="hsearch" role="search">' + I.search + '<label class="sr-only" for="hq">Search destinations and activities</label><input id="hq" type="search" placeholder="Search Boracay, Fuji tour, eSIM…" autocomplete="off" aria-autocomplete="list" aria-controls="hq-sug"><div id="hq-sug"></div></div>' +
       '<nav class="hnav" aria-label="Account">' +
       '<label class="sr-only" for="curSel">Currency</label><select id="curSel" class="cur hide-m"><option value="PHP"' + (cur === 'PHP' ? ' selected' : '') + '>₱ PHP</option><option value="USD"' + (cur === 'USD' ? ' selected' : '') + '>$ USD</option></select>' +
+      '<a class="lnk msearch" href="#/search" aria-label="Search activities">' + I.search + '</a>' +
       '<a class="lnk hide-m" href="#/help">' + I.help + '<span class="txt">Help</span></a>' +
       '<a class="lnk wishlnk" href="#/account/wishlist" aria-label="Wishlist">' + I.heart + '<span class="txt">Wishlist</span></a>' +
       '<a class="lnk" href="#/cart" aria-label="Cart, ' + n + ' items">' + I.cart + '<span class="txt">Cart</span>' + (n ? '<span class="count">' + n + '</span>' : '') + '</a>' +
@@ -210,10 +211,16 @@
     const destCounts = (k) => L.products({ dest: k }).length;
     const topDest = ['boracay', 'elnido', 'cebu', 'tokyo', 'seoul', 'bangkok'].map(L.dest);
     const promos = L.state.promos.filter((p) => p.active);
-    return '<section class="hero"><div class="bg" style="background-image:url(' + L.img('elnido') + ')"></div><div class="wrap inner">' +
-      '<h1>Your next island, temple or food trip starts here.</h1><p class="lead">Tours, tickets and transfers across the Philippines and Asia. Book in minutes, show your phone on the day.</p>' +
-      '<form class="bigsearch" role="search" id="heroSearch"><label class="sr-only" for="hq2">Where to?</label><input id="hq2" type="search" placeholder="Where to? Try “Coron” or “Japan eSIM”" autocomplete="off"><button class="btn primary">' + I.search + '<span class="txt">Search</span></button><div id="hq2-sug" style="position:absolute;left:0;right:0;top:100%"></div></form>' +
-      '<div class="quick">' + ['Boracay', 'El Nido', 'Tokyo', 'Cebu', 'Seoul'].map((x) => '<a href="#/search?q=' + encodeURIComponent(x) + '">' + x + '</a>').join('') + '</div></div></section>' +
+    const slides = [['elnido', 'El Nido, Palawan'], ['fuji', 'Lake Kawaguchiko, Japan'], ['cebu', 'Kawasan Falls, Cebu'], ['seoul', 'Gyeongbokgung, Seoul'], ['boracay', 'White Beach, Boracay']];
+    const live = L.products({});
+    const avg = (live.reduce((t, p) => t + p.rating, 0) / Math.max(1, live.length)).toFixed(1);
+    return '<section class="hero"><div class="slides" aria-hidden="true">' + slides.map((x, i) => '<div class="bg' + (i === 0 ? ' on' : '') + '" style="background-image:url(' + L.img(x[0]) + ')"></div>').join('') + '</div><div class="wrap inner">' +
+      '<span class="eyebrow">Tours · tickets · transfers · eSIMs</span>' +
+      '<h1>Your next island, temple or food trip starts here.</h1><p class="lead">Book activities across the Philippines and Asia in minutes. Show your phone on the day — no printing, no lines.</p>' +
+      '<form class="bigsearch" role="search" id="heroSearch"><label class="sr-only" for="hq2">Where to?</label>' + I.search + '<input id="hq2" type="search" placeholder="Where to? Try “Coron” or “Japan eSIM”" autocomplete="off"><button class="btn primary"><span class="txt">Search</span><span class="ico">' + I.search + '</span></button><div id="hq2-sug" style="position:absolute;left:0;right:0;top:100%"></div></form>' +
+      '<div class="quick">' + ['Boracay', 'El Nido', 'Tokyo', 'Cebu', 'Seoul'].map((x) => '<a href="#/search?q=' + encodeURIComponent(x) + '">' + x + '</a>').join('') + '</div>' +
+      '<div class="hstats"><div><b>' + live.length + '</b><span>activities</span></div><div><b>' + new Set(live.map((p) => p.dest)).size + '</b><span>destinations</span></div><div><b>' + avg + '★</b><span>average rating</span></div><div><b>24h</b><span>free cancellation</span></div></div>' +
+      '</div><div class="slide-cap wrap"><span class="dots">' + slides.map((x, i) => '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-slide="' + i + '" aria-label="Show ' + esc(x[1]) + '"></button>').join('') + '</span><span class="where" id="slideWhere">' + I.pin + '<span>' + esc(slides[0][1]) + '</span></span></div></section>' +
       '<div class="wrap"><nav class="cats" aria-label="Categories">' + D.CATEGORIES.map((c) => '<a class="cat-chip" href="#/search?cat=' + c.key + '">' + (I[c.icon] || '') + esc(c.name) + '</a>').join('') + '</nav></div>' +
       (rec.length ? section('Recently viewed', 'Pick up where you left off', '<div class="rowscroll">' + rec.slice(0, 8).map(card).join('') + '</div>') : '') +
       section('Popular destinations', 'Where Filipino travellers are going this season', '<div class="dgrid">' + topDest.map((d) => '<a class="dcard reveal" href="#/dest/' + d.key + '"><img loading="lazy" src="' + L.img(d.img) + '" alt="' + esc(d.name) + '"><span class="lab"><b>' + esc(d.name) + '</b><span>' + destCounts(d.key) + ' activities · ' + esc(d.country) + '</span></span></a>').join('') + '</div>') +
@@ -226,8 +233,16 @@
       '<section class="sec wrap reveal"><div class="cta-band"><div class="bg" style="background-image:url(' + L.img('boracay') + ')"></div><span class="badge sun" style="width:max-content">Groups of 8+</span><h2>Planning a company outing or barkada trip?</h2><p>Tell us where and how many. A travel adviser sends you a custom quote within 24 hours.</p><div><a class="btn sun" href="#/group-trips">Request a group quote</a></div></div></section>' +
       '<section class="sec wrap reveal"><div class="news"><div><h2 style="color:#fff">Get deals before everyone else</h2><p style="color:#c7d3d6;margin:0">One email a week. New tours, flash sales and promo codes.</p></div><form id="newsForm" novalidate><label class="sr-only" for="nf-first">First name</label><input class="input" id="nf-first" name="first" placeholder="First name"><label class="sr-only" for="nf-email">Email</label><input class="input" id="nf-email" name="email" type="email" placeholder="you@email.com" required><button class="btn sun">Subscribe</button><div class="err" id="nf-msg" role="status" style="width:100%"></div></form></div></section>';
   }
+  let heroTimer = null;
   function afterHome() {
     bindSearch($('#hq2'), $('#hq2-sug'));
+    const names = ['El Nido, Palawan', 'Lake Kawaguchiko, Japan', 'Kawasan Falls, Cebu', 'Gyeongbokgung, Seoul', 'White Beach, Boracay'];
+    let cur = 0;
+    const show = (n) => { const bgs = $$('.hero .bg'); if (!bgs.length) return; cur = (n + bgs.length) % bgs.length; bgs.forEach((x, i) => x.classList.toggle('on', i === cur)); $$('.hero .dots button').forEach((x, i) => x.classList.toggle('on', i === cur)); const w = $('#slideWhere span'); if (w) w.textContent = names[cur]; };
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const restart = () => { clearInterval(heroTimer); if (!reduce) heroTimer = setInterval(() => { if (!document.querySelector('.hero')) { clearInterval(heroTimer); return; } show(cur + 1); }, 6000); };
+    $$('.hero .dots button').forEach((x) => x.onclick = () => { show(Number(x.dataset.slide)); restart(); });
+    restart();
     $('#heroSearch').onsubmit = (e) => { e.preventDefault(); const v = $('#hq2').value.trim(); go('#/search' + (v ? '?q=' + encodeURIComponent(v) : '')); };
     $('#newsForm').onsubmit = (e) => {
       e.preventDefault(); const f = new FormData(e.target); const email = String(f.get('email') || '').trim();
@@ -249,22 +264,36 @@
     const title = d ? 'Things to do in ' + d.name : f.q ? 'Results for “' + esc(f.q) + '”' : f.cat ? esc((L.cat(f.cat) || {}).name) : 'All activities';
     const priceBands = [[0, 1000, 'Under ₱1,000'], [1000, 2500, '₱1,000 – ₱2,500'], [2500, 5000, '₱2,500 – ₱5,000'], [5000, 0, '₱5,000+']];
     const destOpts = D.DESTINATIONS.filter((x) => L.products({ dest: x.key }).length);
+    const chip = (href, on, label) => '<a class="fchip' + (on ? ' on' : '') + '" href="' + href + '"' + (on ? ' aria-current="true"' : '') + '>' + label + '</a>';
+    const countries = [...new Set(destOpts.map((x) => x.country))];
+    const active = [];
+    if (f.dest && !destKey) active.push([(L.dest(f.dest) || {}).name, link({ dest: '' })]);
+    if (f.cat) active.push([(L.cat(f.cat) || {}).name, link({ cat: '' })]);
+    if (f.min || f.max) active.push([(priceBands.find((x) => x[0] === f.min && x[1] === f.max) || [0, 0, 'Price'])[2], link({ min: '', max: '' })]);
+    if (f.rating) active.push([f.rating + '★ and up', link({ rating: '' })]);
+    if (f.instant) active.push(['Instant confirmation', link({ instant: '' })]);
+    if (f.freeCancel) active.push(['Free cancellation', link({ fc: '' })]);
     const filters = '<aside class="filters" aria-label="Filters"><div class="head-m"><b>Filters</b><button class="icon-btn" id="fclose" aria-label="Close filters">' + I.x + '</button></div>' +
-      (destKey ? '' : '<h4>Destination</h4><div class="opts">' + '<label class="check"><input type="radio" name="fdest" data-href="' + link({ dest: '' }) + '"' + (!f.dest ? ' checked' : '') + '> Anywhere</label>' + destOpts.map((x) => '<label class="check"><input type="radio" name="fdest" data-href="' + link({ dest: x.key }) + '"' + (f.dest === x.key ? ' checked' : '') + '> ' + esc(x.name) + '</label>').join('') + '</div>') +
-      '<h4>Category</h4><div class="opts"><label class="check"><input type="radio" name="fcat" data-href="' + link({ cat: '' }) + '"' + (!f.cat ? ' checked' : '') + '> All</label>' + D.CATEGORIES.map((c) => '<label class="check"><input type="radio" name="fcat" data-href="' + link({ cat: c.key }) + '"' + (f.cat === c.key ? ' checked' : '') + '> ' + esc(c.name) + '</label>').join('') + '</div>' +
-      '<h4>Price per person</h4><div class="opts"><label class="check"><input type="radio" name="fprice" data-href="' + link({ min: '', max: '' }) + '"' + (!f.min && !f.max ? ' checked' : '') + '> Any price</label>' + priceBands.map((b) => '<label class="check"><input type="radio" name="fprice" data-href="' + link({ min: b[0] || '', max: b[1] || '' }) + '"' + (f.min === b[0] && f.max === b[1] && (f.min || f.max) ? ' checked' : '') + '> ' + b[2] + '</label>').join('') + '</div>' +
-      '<h4>Rating</h4><div class="opts">' + [[0, 'Any rating'], [4.5, '4.5 and up'], [4.7, '4.7 and up']].map((r) => '<label class="check"><input type="radio" name="frating" data-href="' + link({ rating: r[0] || '' }) + '"' + (f.rating === r[0] ? ' checked' : '') + '> ' + r[1] + '</label>').join('') + '</div>' +
-      '<h4>Booking</h4><div class="opts"><label class="check"><input type="checkbox" data-href="' + link({ instant: f.instant ? '' : '1' }) + '"' + (f.instant ? ' checked' : '') + '> Instant confirmation</label><label class="check"><input type="checkbox" data-href="' + link({ fc: f.freeCancel ? '' : '1' }) + '"' + (f.freeCancel ? ' checked' : '') + '> Free cancellation</label></div>' +
-      '<a class="btn sm block" style="margin-top:16px" href="' + (destKey ? base : '#/search') + '">Clear all filters</a></aside>';
+      (destKey ? '' : '<div class="fgrp"><h4>Destination</h4><label class="sr-only" for="fdest">Destination</label><select class="input" id="fdest"><option value="' + link({ dest: '' }) + '">Anywhere</option>' + countries.map((c) => '<optgroup label="' + esc(c) + '">' + destOpts.filter((x) => x.country === c).map((x) => '<option value="' + link({ dest: x.key }) + '"' + (f.dest === x.key ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</optgroup>').join('') + '</select></div>') +
+      '<div class="fgrp"><h4>Category</h4><div class="fchips">' + chip(link({ cat: '' }), !f.cat, 'All') + D.CATEGORIES.map((c) => chip(link({ cat: c.key }), f.cat === c.key, (I[c.icon] || '') + esc(c.name))).join('') + '</div></div>' +
+      '<div class="fgrp"><h4>Price per person</h4><div class="fchips">' + chip(link({ min: '', max: '' }), !f.min && !f.max, 'Any') + priceBands.map((x) => chip(link({ min: x[0] || '', max: x[1] || '' }), f.min === x[0] && f.max === x[1] && (f.min || f.max), x[2])).join('') + '</div></div>' +
+      '<div class="fgrp"><h4>Rating</h4><div class="fchips">' + [[0, 'Any'], [4.5, '4.5★ +'], [4.7, '4.7★ +']].map((r) => chip(link({ rating: r[0] || '' }), f.rating === r[0], r[1])).join('') + '</div></div>' +
+      '<div class="fgrp"><h4>Booking</h4><div class="ftoggles">' +
+      '<a class="ftog' + (f.instant ? ' on' : '') + '" href="' + link({ instant: f.instant ? '' : '1' }) + '" role="switch" aria-checked="' + f.instant + '"><span>' + I.bolt + 'Instant confirmation</span><i></i></a>' +
+      '<a class="ftog' + (f.freeCancel ? ' on' : '') + '" href="' + link({ fc: f.freeCancel ? '' : '1' }) + '" role="switch" aria-checked="' + f.freeCancel + '"><span>' + I.shield + 'Free cancellation</span><i></i></a></div></div>' +
+      '<a class="btn sm block" style="margin-top:6px" href="' + (destKey ? base : '#/search') + '">Clear all filters</a></aside>';
+    const activeBar = active.length ? '<div class="factive">' + active.map((x) => '<a href="' + x[1] + '" aria-label="Remove filter ' + esc(x[0]) + '">' + esc(x[0]) + I.x + '</a>').join('') + '<a class="clear" href="' + (destKey ? base : '#/search') + '">Clear all</a></div>' : '';
+    const sbox = '<form class="psearch" id="pSearch" role="search">' + I.search + '<label class="sr-only" for="pq">Search activities</label><input id="pq" type="search" value="' + esc(f.q) + '" placeholder="Search activities, places, eSIMs…" autocomplete="off"><button class="btn primary sm">Search</button><div id="pq-sug" style="position:absolute;left:0;right:0;top:100%"></div></form>';
     return (d ? '<div class="dhero"><img src="' + L.img(d.img) + '" alt="' + esc(d.name) + '"><div class="wrap"><div class="small" style="opacity:.9">' + esc(d.country) + '</div><h1>' + esc(d.name) + '</h1></div></div>' : '') +
       '<div class="wrap"><div class="crumbs"><a href="#/">Home</a> › ' + (d ? esc(d.country) + ' › ' + esc(d.name) : 'Search') + '</div>' +
-      (d ? '' : '<h1 style="font-size:clamp(24px,3vw,34px);margin:4px 0 16px">' + title + '</h1>') +
-      '<div class="slayout">' + filters + '<div><div class="sbar"><span><b>' + list.length + '</b> ' + (list.length === 1 ? 'activity' : 'activities') + (d ? ' in ' + esc(d.name) : '') + '</span><div class="row"><button class="btn sm fbtn" id="fopen">' + I.filter + 'Filters</button><label class="sr-only" for="sortSel">Sort by</label><select class="input" id="sortSel" style="width:auto;padding:7px 10px">' + [['popular', 'Most popular'], ['rating', 'Top rated'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low'], ['new', 'Newest']].map((s) => '<option value="' + s[0] + '"' + (f.sort === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select></div></div>' +
+      (d ? '' : '<h1 style="font-size:clamp(24px,3vw,34px);margin:4px 0 14px">' + title + '</h1>' + sbox) +
+      '<div class="slayout">' + filters + '<div>' + activeBar + '<div class="sbar"><span><b>' + list.length + '</b> ' + (list.length === 1 ? 'activity' : 'activities') + (d ? ' in ' + esc(d.name) : '') + '</span><div class="row"><button class="btn sm fbtn" id="fopen">' + I.filter + 'Filters</button><label class="sr-only" for="sortSel">Sort by</label><select class="input" id="sortSel" style="width:auto;padding:7px 10px">' + [['popular', 'Most popular'], ['rating', 'Top rated'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low'], ['new', 'Newest']].map((s) => '<option value="' + s[0] + '"' + (f.sort === s[0] ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select></div></div>' +
       (list.length ? '<div class="pgrid">' + list.map(card).join('') + '</div>' : '<div class="empty card"><h3>No activities match</h3><p>Try a different word or clear some filters.</p><a class="btn primary" href="#/search">See all activities</a></div>') +
       '</div></div></div>';
   }
   function afterSearch(q, destKey) {
-    $$('.filters [data-href]').forEach((i) => i.onchange = () => go(i.dataset.href));
+    const fd = $('#fdest'); if (fd) fd.onchange = () => go(fd.value);
+    const ps = $('#pSearch'); if (ps) { bindSearch($('#pq'), $('#pq-sug')); ps.onsubmit = (e) => { e.preventDefault(); const v = $('#pq').value.trim(); const n = Object.assign({}, q, { q: v }); if (!v) delete n.q; const st = new URLSearchParams(n).toString(); go('#/search' + (st ? '?' + st : '')); }; }
     $('#sortSel').onchange = (e) => { const n = Object.assign({}, q, { sort: e.target.value }); const s = new URLSearchParams(n).toString(); go((destKey ? '#/dest/' + destKey : '#/search') + '?' + s); };
     const fo = $('#fopen'); if (fo) fo.onclick = () => { filtersOpen = true; $('.filters').classList.add('open'); const s = document.createElement('div'); s.className = 'scrim'; s.onclick = closeFilters; document.body.appendChild(s); };
     const fc = $('#fclose'); if (fc) fc.onclick = closeFilters;

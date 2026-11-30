@@ -168,6 +168,7 @@
   }
   function setupSearch() {
     const inp = $('#gsearch'), box = $('#gresults');
+    if (window.matchMedia('(max-width: 600px)').matches) inp.placeholder = 'Search…';
     const run = () => {
       const q = inp.value.trim().toLowerCase(); if (q.length < 2) { box.classList.add('hide'); return; }
       const has = (s) => String(s || '').toLowerCase().includes(q);
@@ -662,7 +663,7 @@
     if (tk.q) { const q = tk.q.toLowerCase(); list = list.filter((t) => (t.subject + ' ' + t.ref + ' ' + cname(contact(t.contactId))).toLowerCase().includes(q)); }
     const prioRank = { Urgent: 0, High: 1, Normal: 2, Low: 3 };
     list.sort((a, b) => { const wa = !a.firstReplyAt && a.status !== 'Closed' ? 0 : 1, wb = !b.firstReplyAt && b.status !== 'Closed' ? 0 : 1; return wa - wb || (prioRank[a.priority] - prioRank[b.priority]) || b.updatedAt - a.updatedAt; });
-    const sel = id ? S().tickets.find((t) => t.id === id) : null;
+    const sel = id ? S().tickets.find((t) => t.id === id) : (window.innerWidth > 900 && list.length ? list[0] : null);
     const replies = S().tickets.filter((t) => t.firstReplyAt); const avgFirst = replies.length ? replies.reduce((s, t) => s + (t.firstReplyAt - t.createdAt), 0) / replies.length / 3600000 : 0;
     const csat = S().tickets.filter((t) => t.csat); const avgCsat = csat.length ? (csat.reduce((s, t) => s + t.csat, 0) / csat.length).toFixed(1) : '—';
     view.innerHTML = '<div class="page-head"><div><h1>Tickets</h1><p>Customer questions from chat, email, Messenger and the contact form. Average first reply: <b>' + (avgFirst < 1 ? Math.round(avgFirst * 60) + ' min' : avgFirst.toFixed(1) + ' h') + '</b> · Satisfaction <b>' + avgCsat + ' / 5</b></p></div></div>' +
@@ -671,7 +672,7 @@
       (list.map((t) => { const c = contact(t.contactId); const w = waitInfo(t); const last = t.messages[t.messages.length - 1]; return '<a href="#/tickets/' + t.id + '" class="' + (sel && sel.id === t.id ? 'on' : '') + '"><div class="spread"><span class="subj">' + e(t.subject) + '</span><span class="badge ' + (t.priority === 'Urgent' ? 'coral' : t.priority === 'High' ? 'sun' : '') + '">' + e(t.priority) + '</span></div><div class="small">' + e(cname(c)) + ' · ' + e(t.channel) + '</div><div class="snip">' + e(last.text) + '</div><div class="wait ' + w[1] + '">' + e(w[0]) + '</div></a>'; }).join('') || '<div class="empty small">No tickets here.</div>') + '</div>' +
       (sel ? ticketConv(sel) : '<div class="conv"><div class="empty" style="margin:auto">Pick a ticket on the left to read and reply.</div></div><div class="tside"></div>') + '</div>';
     const ms = $('.msgs', view); if (ms) ms.scrollTop = ms.scrollHeight;
-    const rerender = () => ticketsPage(view, id);
+    const rerender = (keep) => ticketsPage(view, keep && sel ? sel.id : id);
     view.oninput = (ev) => { if (ev.target.id === 'tkq') { tk.q = ev.target.value; const pos = ev.target.selectionStart; rerender(); const i = $('#tkq'); i.focus(); i.setSelectionRange(pos, pos); } };
     view.onclick = (ev) => {
       const tb = ev.target.closest('[data-ttab]'); if (tb) { tk.tab = tb.dataset.ttab; rerender(); return; }
@@ -683,14 +684,14 @@
         L.replyTicket(sel.id, 'staff', txt.replace(/\{\{first\}\}/g, c ? c.first : ''), me.id);
         if (b.dataset.act === 'sendClose') { sel.status = 'Closed'; L.save(); }
         $('#replyText').value = '';
-        L.toast(b.dataset.act === 'sendClose' ? 'Reply sent & ticket closed' : 'Reply sent', 'ok'); renderNav('tickets'); rerender();
+        L.toast(b.dataset.act === 'sendClose' ? 'Reply sent & ticket closed' : 'Reply sent', 'ok'); renderNav('tickets'); rerender(b.dataset.act === 'send');
       }
     };
     view.onchange = (ev) => {
       if (!sel) return; const t = ev.target;
       if (t.id === 'snip') { const s = SNIPPETS[+t.value]; if (s) { const c = contact(sel.contactId); const ta = $('#replyText'); ta.value = s[1].replace(/\{\{first\}\}/g, c ? c.first : ''); ta.focus(); } t.value = ''; return; }
       const field = { tStatus: 'status', tPrio: 'priority', tOwner: 'owner' }[t.id];
-      if (field) { const before = sel[field]; sel[field] = t.value || null; sel.updatedAt = Date.now(); L.logActivity({ contactId: sel.contactId, type: 'ticket', title: 'Ticket ' + sel.ref + ': ' + field + ' ' + (before || '—') + ' → ' + (field === 'owner' ? staffName(t.value) : t.value), by: L.staffMe().id, ticketId: sel.id }); L.save(); L.toast('Updated', 'ok'); renderNav('tickets'); rerender(); }
+      if (field) { const before = sel[field]; sel[field] = t.value || null; sel.updatedAt = Date.now(); L.logActivity({ contactId: sel.contactId, type: 'ticket', title: 'Ticket ' + sel.ref + ': ' + field + ' ' + (before || '—') + ' → ' + (field === 'owner' ? staffName(t.value) : t.value), by: L.staffMe().id, ticketId: sel.id }); L.save(); L.toast('Updated', 'ok'); renderNav('tickets'); rerender(true); }
     };
   }
   function ticketConv(t) {

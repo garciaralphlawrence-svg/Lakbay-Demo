@@ -288,3 +288,13 @@ body.desk { --gold: #c8a96a; --gold-soft: #f6efe0; --side: #10232a; --side-2: #1
   body.printing > *:not(#print-area) { display: none !important; }
   body.printing #print-area { display: block; padding: 10mm; }
 }
+
+/* polish: phone tables keep readable columns (scroll inside the card), compact search */
+@media (max-width: 760px) {
+  .view .table-wrap > table.t { min-width: 880px; }
+  .view .table-wrap > table.t td { white-space: normal; }
+  .top .spacer { display: none; }
+  .top .search { flex: 1; max-width: none; }
+  .view .table-wrap { -webkit-overflow-scrolling: touch; }
+  .search input { font-size: 14px; }
+}
